@@ -1,41 +1,45 @@
-# 梁平县域数字空域与低空运行智能服务平台
+# 天枢 · 梁平县域数字空域与低空运行
 
-当前版本：`0.5.1`（P0 商用基线加固版）
+在同一张地图上规划任务、查看冲突，再把告警、人工确认与任务回放串起来。系统提供运行辅助信息，不替代飞行审批，也不向飞行器下发控制指令。
 
-## 启动
+[地图适配](backend/map_adapter.py) · [几何计算](backend/geometry.py) · [遥测接入](backend/telemetry.py) · [回放测试](tests/e2e/telemetry-replay.spec.cjs)
 
-在项目根目录执行：
+![地图上的航线参考点选择，Sprint M3 存档](artifacts/sprint-m3/maplibre-route-reference-selected-1366x768.png)
+
+*图为 Sprint M3 的航线参考点选择界面。底图与参考点用于演示，不表示实时空域状态。*
+
+## 在本机体验
+
+在仓库根目录的 PowerShell 中运行：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
+python --version
+.\scripts\start.ps1
 ```
 
-浏览器打开 `http://127.0.0.1:8765`。
+使用 Python 3.10 或更高版本。启动后访问 [本地控制台](http://127.0.0.1:8765)，先检查地图图层，再选择一条航线并查看任务时间线。默认地图样式使用在线服务；底图空白时，先分开检查服务的 `/api/health` 和地图网络连接。
 
-默认以生产安全模式启动，需要登录。演示账号为 `admin / admin123`；仅在明确需要免登录演示时设置 `DEMO_MODE=true`，不得用于商用部署。
+| 场景 | 入口 | 配置差异 |
+| --- | --- | --- |
+| 本机演示 | [start.ps1](scripts/start.ps1) | 设置 `LP_ENV=demo`、回环地址和本地 SQLite 数据库 |
+| 生产启动 | [start-production.ps1](scripts/start-production.ps1) | 使用新的终端，确认 `LP_ENV=production`，从安全配置注入至少 12 位的 `LP_BOOTSTRAP_PASSWORD` |
 
-生产启动请使用 `scripts/start-production.ps1`，并显式设置 `LP_BOOTSTRAP_PASSWORD`（至少12位）；生产模式禁止固定演示密码。会话已落库到 `sessions` 表，支持重启后校验和集中注销。
+不要沿用演示终端的环境变量部署生产服务。演示、参考数据和实测数据需分开标注。
 
-P1 运维工具：`scripts/db_backup.py`、`scripts/db_restore.py`、`scripts/load-smoke.py`；观测端点为 `/api/metrics`。
+## 从输入到回放
 
-P1 运维工具：`scripts/db_backup.py`、`scripts/db_restore.py`、`scripts/load-smoke.py`；观测端点为 `/api/metrics`。
+```mermaid
+flowchart LR
+ A[图层与任务] --> B[规则和航线预检]
+ B --> C[遥测与事件]
+ C --> D[人工确认]
+ D --> E[时间线与报告]
+```
 
-## 当前已落地
+[只读适配器](integrations/mavlink_adapter.py)把入站消息转换为平台遥测格式。以下检查使用模拟消息，不需要连接飞行器：
 
-- 标准库 Python 后端，提供 `/api/health`、`/api/bootstrap`、图层、飞行器、任务和规则接口。
-- 静态运行控制台：空域态势示意、任务状态、规则清单、飞行器资源状态。
-- 统一遥测接入、事件告警、候选重规划、人工确认和任务运行时间线。
-- 任务证据导出：`GET /api/missions/{id}/replay` 返回结构化回放证据；`GET /api/missions/{id}/report?format=json|html` 导出 JSON 或 HTML 全过程报告。
-- 任务支持可选 ISO-8601 时间窗口；规则预检会识别重叠任务，并区分同机/航线相交硬冲突与需人工确认的软冲突。
-- `data/demo` 作为演示数据边界，后续可替换为 SQLite、GeoJSON 导入和真实遥测适配器。
-- 无外部依赖、可断网启动，符合竞赛现场演示的最低可靠性要求。
+```bash
+python -m unittest discover -s tests -p test_mavlink_adapter.py
+```
 
-## 开发基线
-
-后续实现严格遵循：
-
-1. 先完成 P0 闭环：图层、规则、航线、冲突、事件、人工确认、回放和审计。
-2. 不先做农业、应急、物流等行业特例，不做自动飞行控制和审批替代。
-3. 每个 Sprint 都保留离线演示路径和可验收产物。
-
-详见 `PRD-梁平低空运行基础底座平台.md` 与 `开发执行基线-梁平低空运行基础底座.md`。
+任务回放使用 `GET /api/missions/{id}/replay`，报告使用 `GET /api/missions/{id}/report?format=json`。运维脚本见 [备份](scripts/db_backup.py) 和 [恢复](scripts/db_restore.py)。
