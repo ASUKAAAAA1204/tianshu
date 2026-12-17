@@ -1,12 +1,12 @@
 # 天枢 · 梁平县域数字空域与低空运行
 
-在同一张地图上规划任务、查看冲突，再把告警、人工确认与任务回放串起来。系统提供运行辅助信息，不替代飞行审批，也不向飞行器下发控制指令。
+从地图上的一条航线，到可逐步回放的任务报告。天枢在起飞前识别时间窗口重叠和航线冲突，运行中接收只读遥测，把告警、重规划建议和人工确认串成一条任务时间线。
 
 [地图适配](backend/map_adapter.py) · [几何计算](backend/geometry.py) · [遥测接入](backend/telemetry.py) · [回放测试](tests/e2e/telemetry-replay.spec.cjs)
 
 ![地图上的航线参考点选择，Sprint M3 存档](artifacts/sprint-m3/maplibre-route-reference-selected-1366x768.png)
 
-*图为 Sprint M3 的航线参考点选择界面。底图与参考点用于演示，不表示实时空域状态。*
+*图为 Sprint M3 的航线参考点选择界面。底图与参考点来自演示场景。*
 
 ## 在本机体验
 
